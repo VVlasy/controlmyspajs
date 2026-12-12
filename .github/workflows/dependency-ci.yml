@@ -1,0 +1,23 @@
+name: Dependency CI
+
+# Build gate for Dependabot PRs (added with dependency automation).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - run: node -e "require('./index.js')"
+        working-directory: .
