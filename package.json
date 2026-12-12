@@ -1,6 +1,6 @@
 {
   "name": "controlmyspajs",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Library for ControlMySpa API access",
   "main": "controlmyspa.js",
   "scripts": {
