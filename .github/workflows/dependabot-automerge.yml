@@ -3,12 +3,14 @@ name: Dependabot auto-merge
 # Squash-merges a Dependabot PR once every gate workflow below succeeded on its
 # head commit. Grouped major updates (branch name contains "-major") and single
 # PRs that jump a major version are left open for review.
-# Note: a merge made with GITHUB_TOKEN does not start push-triggered workflows,
-# so merging does not deploy anything by itself.
+# A merge made with GITHUB_TOKEN does not start push-triggered workflows, so
+# when the PR changed runtime "dependencies" in package.json this workflow
+# dispatches npm-publish.yml with bump=patch. devDependency, lockfile-only and
+# GitHub Actions updates are merged without a release.
 
 on:
   workflow_run:
-    workflows: ["Dependency CI"]
+    workflows: ["Tests"]
     types: [completed]
 
 permissions:
@@ -48,14 +50,22 @@ jobs:
           if [ -n "$from" ] && [ -n "$to" ] && [ "$from" != "$to" ]; then
             echo "Major jump in '$title'; leaving it for review."; exit 0
           fi
-          for wf in "Dependency CI"; do
+          for wf in "Tests"; do
             c=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=pull_request&per_page=50" \
               --jq "[.workflow_runs[] | select(.name==\"$wf\")] | sort_by(.created_at) | last | .conclusion // \"missing\"")
             echo "$wf: $c"
             if [ "$c" != "success" ]; then echo "Waiting for $wf."; exit 0; fi
           done
+          base_sha=$(gh api "repos/$REPO/pulls/$pr" --jq .base.sha)
+          deps() {
+            gh api -H "Accept: application/vnd.github.raw+json" \
+              "repos/$REPO/contents/package.json?ref=$1" | jq -S '.dependencies // {}'
+          }
+          if [ "$(deps "$base_sha")" != "$(deps "$SHA")" ]; then runtime=true; else runtime=false; fi
+          echo "Runtime dependencies changed: $runtime"
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
 
       - name: Merge
         if: steps.check.outputs.pr != ''
@@ -65,4 +75,10 @@ jobs:
           set -euo pipefail
           gh api -X PUT "repos/$REPO/pulls/${{ steps.check.outputs.pr }}/merge" \
             -f merge_method=squash -f sha="$SHA"
+
+      - name: Publish a patch release
+        if: steps.check.outputs.pr != '' && steps.check.outputs.runtime == 'true'
+        env:
+          BASE: ${{ steps.check.outputs.base }}
+        run: gh workflow run npm-publish.yml --repo "$REPO" --ref "$BASE" -f bump=patch
 

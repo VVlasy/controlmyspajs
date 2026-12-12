@@ -1,50 +1,82 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages
+name: Publish to npm
 
-name: Node.js Package
+# Two ways in:
+# - A GitHub release you publish by hand (tag vX.Y.Z, matching package.json)
+#   publishes that version.
+# - workflow_dispatch bumps the version (npm version), pushes the commit and
+#   tag to master, publishes, and creates the GitHub release. The Dependabot
+#   auto-merge workflow dispatches this with bump=patch after merging a change
+#   to runtime "dependencies". A release created here with GITHUB_TOKEN does
+#   not trigger the release path again.
+#
+# Auth is npm trusted publishing (OIDC), no token secret. One-time setup on
+# npmjs.com: package controlmyspajs > Settings > Trusted publishing > GitHub
+# Actions, owner VVlasy, repository controlmyspajs, workflow npm-publish.yml,
+# and allow "npm publish".
 
 on:
   release:
-    types: [created]
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump before publishing
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the version commit and tag, create the release
+      id-token: write # npm trusted publishing and provenance
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: "24"
+          registry-url: https://registry.npmjs.org/
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@11
       - run: npm ci
       - run: npm test
 
-  publish-npm:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org/
-      - run: npm ci
+      - name: Check the release tag matches package.json
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$version" ]; then
+            echo "Release tag $TAG does not match package.json $version"; exit 1
+          fi
+
+      - name: Bump the version and push it
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The postversion script pushes the commit and the tag.
+          npm version "$BUMP" -m "Release %s"
+
       - run: npm publish
         env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
-          
-  publish-gpr:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          registry-url: https://npm.pkg.github.com/
-      - run: npm ci
-      - run: npm publish
+          NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Create the GitHub release
+        if: github.event_name == 'workflow_dispatch'
         env:
-          NODE_AUTH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --generate-notes
