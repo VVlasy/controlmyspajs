@@ -10,7 +10,8 @@ for (const name of ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy']) {
 }
 
 const { expect } = require('chai');
-const nock = require('nock');
+// nock 15 is an ES module; require() returns its namespace.
+const nock = require('nock').default;
 
 const ControlMySpa = require('../controlmyspa');
 
@@ -196,9 +197,10 @@ describe('ControlMySpa', function () {
       nock(IDM)
         .post('/oxauth/restv1/token')
         .matchHeader('authorization', basicAuth())
-        .reply(function (uri, requestBody) {
-          body = requestBody;
-          contentType = this.req.headers['content-type'];
+        // nock 15 passes the intercepted request as a Fetch API Request.
+        .reply(async function (request) {
+          body = await request.text();
+          contentType = request.headers.get('content-type');
           return [401, { error: 'invalid_grant' }];
         });
 
