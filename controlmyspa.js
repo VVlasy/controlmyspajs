@@ -38,7 +38,8 @@ class ControlMySpa {
   }
 
   isLoggedIn() {
-    return !!this.tokenData.access_token &&
+    return !!this.tokenData &&
+      !!this.tokenData.access_token &&
       this.tokenData.timestamp + this.tokenData.expires_in * 1000 > Date.now()
       ? true
       : false;
@@ -75,6 +76,7 @@ class ControlMySpa {
       return req.status === 200;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -139,6 +141,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -181,6 +184,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -235,6 +239,7 @@ class ControlMySpa {
       return requestValid;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -279,6 +284,7 @@ class ControlMySpa {
       return requestValid;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -342,6 +348,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -409,6 +416,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -487,6 +495,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -567,6 +576,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -645,6 +655,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -702,6 +713,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 
@@ -779,6 +791,7 @@ class ControlMySpa {
       return false;
     } catch (error) {
       console.error(error);
+      return false;
     }
   }
 

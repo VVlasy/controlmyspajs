@@ -63,3 +63,18 @@ spa.init().then((result) => {
     - set filter cycle intervals
 
 * additional feature support can be added, I added all features my spa supported, although for me to add features from your spa I will need login credentials to sniff the API calls. Or you can sniff them yourself and send me the logs
+
+### Development
+
+```
+npm ci
+npm test
+```
+
+The tests run offline: every request to the ControlMySpa cloud is mocked with [nock](https://github.com/nock/nock), so no account is needed. CI runs them on every pull request and push to `master`.
+
+### Releasing
+
+- Publish a GitHub release tagged `vX.Y.Z` (matching `package.json`), or run the **Publish to npm** workflow by hand with a version bump.
+- Dependabot updates that pass the tests are merged automatically. When one changes a runtime dependency (`dependencies` in `package.json`), a patch release is published automatically.
+- Publishing uses npm trusted publishing (OIDC), configured for `npm-publish.yml` on npmjs.com.

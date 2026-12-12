@@ -10,7 +10,10 @@
     "test": "mocha --reporter spec",
     "postversion": "git push --follow-tags"
   },
-  "repository": "https://github.com/VVlasy/controlmyspajs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VVlasy/controlmyspajs.git"
+  },
   "author": "Victor Vlasák",
   "license": "MIT",
   "bugs": {
@@ -43,6 +46,7 @@
     "eslint-plugin-node": "^11.1.0",
     "eslint-plugin-promise": "^4.2.1",
     "mocha": "^8.2.1",
+    "nock": "^14.0.17",
     "npm-check": "^5.9.2"
   }
 }
