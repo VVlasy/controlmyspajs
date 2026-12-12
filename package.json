@@ -20,7 +20,7 @@
     "url": "https://github.com/VVlasy/controlmyspajs/issues"
   },
   "dependencies": {
-    "axios": "^0.21.0"
+    "axios": "^0.34.0"
   },
   "engines": {
     "node": ">=13.11.0"
